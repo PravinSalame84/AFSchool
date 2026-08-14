@@ -55,7 +55,14 @@ export default function PageHero({ eyebrow, title, subtitle, crumb, image }) {
           </Box>
           {image ? (
             <Box sx={{ position: 'relative', mx: 'auto', width: '100%', maxWidth: 420 }}>
-              <OptimizedImage src={image} alt="" sx={{ position: 'relative', width: '100%', height: { xs: 280, sm: 320 }, objectFit: 'cover', borderRadius: '2rem', boxShadow: 5 }} />
+              <OptimizedImage
+                src={image}
+                alt=""
+                loading="eager"
+                fetchPriority="high"
+                sizes="(min-width: 1200px) 420px, (min-width: 900px) 35vw, 100vw"
+                sx={{ position: 'relative', width: '100%', height: { xs: 280, sm: 320 }, objectFit: 'cover', borderRadius: '2rem', boxShadow: 5 }}
+              />
             </Box>
           ) : null}
         </Box>

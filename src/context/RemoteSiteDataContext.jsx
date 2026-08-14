@@ -3,6 +3,7 @@ import { fetchPublicSheetByGid } from '../utils/googleSheets'
 import { sheetSections } from '../data/downloadCenterConfig'
 import secureContent from '../data/secureContent'
 import siteConfig from '../data/siteConfig'
+import { extractDriveId, sanitizePublicUrl, toPreviewUrl } from '../utils/googleLinks'
 
 const RemoteSiteDataContext = createContext(null)
 const REMOTE_REFRESH_INTERVAL_MS = 60 * 1000
@@ -24,28 +25,6 @@ function normalizeTextList(value) {
     .filter(Boolean)
 }
 
-function extractDriveId(value) {
-  if (!isNonEmpty(value)) return ''
-
-  const input = String(value).trim()
-  const patterns = [
-    /\/d\/([a-zA-Z0-9_-]+)/,
-    /[?&]id=([a-zA-Z0-9_-]+)/,
-    /\/folders\/([a-zA-Z0-9_-]+)/,
-  ]
-
-  for (const pattern of patterns) {
-    const match = input.match(pattern)
-    if (match?.[1]) return match[1]
-  }
-
-  if (/^[a-zA-Z0-9_-]{10,}$/.test(input)) {
-    return input
-  }
-
-  return ''
-}
-
 function toDriveImageUrl(value) {
   const id = extractDriveId(value)
   return id ? `https://drive.google.com/thumbnail?id=${id}&sz=w1600` : ''
@@ -58,12 +37,7 @@ function resolveGalleryImageUrl(value) {
   const driveImageUrl = toDriveImageUrl(input)
   if (driveImageUrl) return driveImageUrl
 
-  return sanitizeUrl(input)
-}
-
-function toEmbeddedFolderUrl(value) {
-  const id = extractDriveId(value)
-  return id ? `https://drive.google.com/embeddedfolderview?id=${id}#grid` : ''
+  return sanitizePublicUrl(input, { allowRelative: false, allowDriveFolders: false })
 }
 
 function parseDateValue(value) {
@@ -79,65 +53,12 @@ function isUnavailableMode(mode) {
   )
 }
 
-function sanitizeUrl(value) {
-  if (!isNonEmpty(value)) return ''
-
-  const input = String(value).trim()
-
-  if (input.startsWith('/')) return input
-
-  try {
-    const url = new URL(input)
-    if (url.protocol === 'http:' || url.protocol === 'https:') {
-      return url.toString()
-    }
-  } catch {
-    return ''
-  }
-
-  return ''
-}
-
-function toPreviewUrl(value) {
-  const safeUrl = sanitizeUrl(value)
-  if (!safeUrl || safeUrl.startsWith('/')) return ''
-
-  try {
-    const url = new URL(safeUrl)
-
-    if (url.hostname.includes('docs.google.com')) {
-      if (url.pathname.includes('/spreadsheets/d/')) {
-        const gid = url.searchParams.get('gid') || url.hash.replace('#gid=', '')
-        const base = url.pathname.split('/edit')[0].split('/view')[0]
-        return `https://docs.google.com${base}/preview${gid ? `?gid=${gid}` : ''}`
-      }
-
-      if (url.pathname.includes('/document/d/') || url.pathname.includes('/presentation/d/')) {
-        return `${url.origin}${url.pathname.split('/edit')[0].split('/view')[0]}/preview`
-      }
-    }
-
-    if (url.hostname.includes('drive.google.com')) {
-      if (url.pathname.includes('/folders/')) {
-        return toEmbeddedFolderUrl(safeUrl)
-      }
-
-      const fileId = extractDriveId(safeUrl)
-      if (fileId) {
-        return `https://drive.google.com/file/d/${fileId}/preview`
-      }
-    }
-
-    return safeUrl
-  } catch {
-    return ''
-  }
-}
-
 function createDialogConfig(row) {
   const previewSource = row.showPageUnderDialogBox || row.publicLinkFromDrive || row.previewUrl
   const previewUrl = toPreviewUrl(previewSource)
-  const fallbackUrl = sanitizeUrl(row.href || row.to || row.publicLinkFromDrive || row.showPageUnderDialogBox)
+  const fallbackUrl = sanitizePublicUrl(row.href || row.to || row.publicLinkFromDrive || row.showPageUnderDialogBox, {
+    allowDriveFolders: false,
+  })
   const wantsDialog = isNonEmpty(previewSource) || row.openInDialog === true || isTrue(row.openInDialog)
 
   return {
@@ -168,7 +89,10 @@ function normalizePublishedRows(rows) {
         .map((item) => resolveGalleryImageUrl(item))
         .filter(Boolean)
 
-      const driveFolderUrl = sanitizeUrl(row.publicLinkFromDrive || row.folderLink || row.galleryFolder)
+      const driveFolderUrl = sanitizePublicUrl(row.publicLinkFromDrive || row.folderLink || row.galleryFolder, {
+        allowRelative: false,
+        allowDriveFolders: false,
+      })
       const driveFolderId = extractDriveId(driveFolderUrl)
       const configuredImages = galleryImages.map((image, index) => ({
         src: image,
@@ -177,15 +101,15 @@ function normalizePublishedRows(rows) {
 
       return {
         ...row,
-        href: sanitizeUrl(row.href),
-        to: sanitizeUrl(row.to),
-        showPageUnderDialogBox: sanitizeUrl(row.showPageUnderDialogBox),
+        href: sanitizePublicUrl(row.href, { allowDriveFolders: false }),
+        to: sanitizePublicUrl(row.to, { allowDriveFolders: false }),
+        showPageUnderDialogBox: sanitizePublicUrl(row.showPageUnderDialogBox, { allowDriveFolders: false }),
         publicLinkFromDrive: driveFolderUrl,
         dialog,
         galleryImages: configuredImages,
         galleryImageCount: configuredImages.length,
         driveFolderId,
-        driveFolderEmbedUrl: toEmbeddedFolderUrl(driveFolderUrl),
+        driveFolderEmbedUrl: '',
       }
     })
     .filter(Boolean)
@@ -226,7 +150,7 @@ function normalizeDatasets(rawDatasets) {
     marqueeItems: (byKey.marquee?.rows || []).map((row) => ({
       ...row,
       text: row.text || row.title || row.message || '',
-      href: sanitizeUrl(row.href || row.to || row.showPageUnderDialogBox),
+      href: sanitizePublicUrl(row.href || row.to || row.showPageUnderDialogBox, { allowDriveFolders: false }),
     })),
     notices: byKey.notices?.rows || [],
     events: byKey.events?.rows || [],

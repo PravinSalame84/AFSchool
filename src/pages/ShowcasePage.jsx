@@ -5,6 +5,7 @@ import PageHero from '../components/ui/PageHero'
 import Section from '../components/ui/Section'
 import Button from '../components/ui/Button'
 import RevealOnScroll from '../components/ui/RevealOnScroll'
+import OptimizedImage from '../components/ui/OptimizedImage'
 import { showcasePages, showcaseRelatedLinks } from '../data/showcasePages'
 
 export default function ShowcasePage({ pageKey }) {
@@ -49,10 +50,10 @@ export default function ShowcasePage({ pageKey }) {
                       gridTemplateColumns: { xs: '1fr', lg: index % 2 === 0 ? '0.98fr 1.12fr' : '1.12fr 0.98fr' },
                     }}
                   >
-                    <Box
-                      component="img"
+                    <OptimizedImage
                       src={section.image}
                       alt={section.title}
+                      sizes="(min-width: 1200px) 40vw, (min-width: 900px) 50vw, 100vw"
                       sx={{
                         order: { xs: 0, lg: index % 2 === 0 ? 0 : 1 },
                         width: '100%',

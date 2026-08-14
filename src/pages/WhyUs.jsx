@@ -9,12 +9,13 @@ import PageHero from '../components/ui/PageHero'
 import Section from '../components/ui/Section'
 import Button from '../components/ui/Button'
 import RevealOnScroll from '../components/ui/RevealOnScroll'
+import OptimizedImage from '../components/ui/OptimizedImage'
 import campusLifeContent from '../data/campusLifeContent'
 import { campusImages } from '../assets/images'
 import { BRAND_ALPHA } from '../constants/brand'
 
 const facilityIcons = {
-  'Physics, Chemistry & Computer Labs': ScienceRoundedIcon,
+  'Science Lab & Practical Learning': ScienceRoundedIcon,
   'Library & Reading Culture': LocalLibraryRoundedIcon,
   'Campus Security & Safety': SecurityRoundedIcon,
 }
@@ -44,10 +45,10 @@ export default function WhyUs() {
           {campusLifeContent.curricularPrograms.map((item, index) => (
             <RevealOnScroll key={item.title} delay={(index % 2) * 100}>
               <Paper sx={{ height: '100%', overflow: 'hidden', borderRadius: '1.8rem', border: `8px solid ${BRAND_ALPHA.white92}` }}>
-                <Box
-                  component="img"
+                <OptimizedImage
                   src={item.image}
                   alt={item.title}
+                  sizes="(min-width: 1200px) 40vw, (min-width: 900px) 50vw, 100vw"
                   sx={{ width: '100%', height: { xs: 220, sm: 260 }, objectFit: 'cover' }}
                 />
                 <Box sx={{ p: 2.5 }}>

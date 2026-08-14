@@ -14,6 +14,7 @@ import PublicResourceDialog from '../components/dynamic/PublicResourceDialog'
 import { useRemoteSiteData } from '../context/RemoteSiteDataContext'
 import { BRAND_NEUTRALS } from '../constants/brand'
 import { sharedImages } from '../assets/images'
+import { sanitizePublicUrl, toDriveDownloadUrl } from '../utils/googleLinks'
 
 function formatKey(key) {
   return key
@@ -24,38 +25,8 @@ function formatKey(key) {
     .replace(/^./, (value) => value.toUpperCase())
 }
 
-function extractDriveId(value) {
-  if (!value) return ''
-
-  const input = String(value).trim()
-  const patterns = [
-    /\/d\/([a-zA-Z0-9_-]+)/,
-    /[?&]id=([a-zA-Z0-9_-]+)/,
-    /\/folders\/([a-zA-Z0-9_-]+)/,
-  ]
-
-  for (const pattern of patterns) {
-    const match = input.match(pattern)
-    if (match?.[1]) return match[1]
-  }
-
-  return ''
-}
-
 function resolveDownloadLink(value) {
-  if (!value) return ''
-
-  try {
-    const url = new URL(String(value))
-    if (!url.hostname.includes('drive.google.com')) return url.toString()
-
-    const fileId = extractDriveId(url.toString())
-    if (!fileId || url.pathname.includes('/folders/')) return url.toString()
-
-    return `https://drive.google.com/uc?export=download&id=${fileId}`
-  } catch {
-    return ''
-  }
+  return toDriveDownloadUrl(value)
 }
 
 function ActionButton({ row, onOpen }) {
@@ -172,7 +143,9 @@ function ResourceCard({ row, onOpen }) {
 }
 
 function DownloadCard({ row }) {
-  const previewHref = row.showPageUnderDialogBox || row.href || ''
+  const previewHref = sanitizePublicUrl(row.showPageUnderDialogBox || row.href || '', {
+    allowDriveFolders: false,
+  })
   const downloadHref = resolveDownloadLink(row.href || row.showPageUnderDialogBox || '')
 
   return (
@@ -285,26 +258,9 @@ function EventGalleryCard({ row, onOpen }) {
             ))}
           </Carousel>
         </Box>
-      ) : canPreviewFolder ? (
-        <Box
-          sx={{
-            mt: 2,
-            overflow: 'hidden',
-            borderRadius: '1.2rem',
-            border: '1px solid rgba(17,26,36,0.08)',
-          }}
-        >
-          <Box
-            component="iframe"
-            src={row.driveFolderEmbedUrl}
-            title={`${row.title || 'Event'} gallery`}
-            loading="lazy"
-            sx={{ width: '100%', height: 260, border: 0, bgcolor: '#f7fafc' }}
-          />
-        </Box>
       ) : (
         <Alert severity="info" sx={{ mt: 2 }}>
-          Event photos have not been published for this item yet.
+          Event photos have not been published as direct files yet.
         </Alert>
       )}
 

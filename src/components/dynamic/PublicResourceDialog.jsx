@@ -2,24 +2,7 @@ import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded'
 import { Alert, Box, Stack, Typography } from '@mui/material'
 import Modal from '../ui/Modal'
 import Button from '../ui/Button'
-
-function extractDriveId(value) {
-  if (!value) return ''
-
-  const input = String(value).trim()
-  const patterns = [
-    /\/d\/([a-zA-Z0-9_-]+)/,
-    /[?&]id=([a-zA-Z0-9_-]+)/,
-    /\/folders\/([a-zA-Z0-9_-]+)/,
-  ]
-
-  for (const pattern of patterns) {
-    const match = input.match(pattern)
-    if (match?.[1]) return match[1]
-  }
-
-  return ''
-}
+import { extractDriveId, isDriveFolderUrl, sanitizePublicUrl } from '../../utils/googleLinks'
 
 function resolvePreview(row) {
   const source =
@@ -35,7 +18,12 @@ function resolvePreview(row) {
   }
 
   try {
-    const url = new URL(source)
+    const safeSource = sanitizePublicUrl(source, { allowRelative: false, allowDriveFolders: false })
+    if (!safeSource || isDriveFolderUrl(source)) {
+      return { kind: 'none', source, previewUrl: '', fallbackUrl: '' }
+    }
+
+    const url = new URL(safeSource)
     const pathname = url.pathname.toLowerCase()
     const fallbackUrl = url.toString()
 
@@ -74,17 +62,7 @@ function resolvePreview(row) {
     }
 
     if (url.hostname.includes('drive.google.com')) {
-      if (pathname.includes('/folders/')) {
-        const folderId = extractDriveId(source)
-        return {
-          kind: 'iframe',
-          source,
-          previewUrl: folderId ? `https://drive.google.com/embeddedfolderview?id=${folderId}#grid` : fallbackUrl,
-          fallbackUrl,
-        }
-      }
-
-      const fileId = extractDriveId(source)
+      const fileId = extractDriveId(safeSource)
       const extension = pathname.split('.').pop()
       const imageExtensions = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'avif']
       const videoExtensions = ['mp4', 'webm', 'ogg', 'mov']
@@ -120,7 +98,7 @@ function resolvePreview(row) {
       if (fileId) {
         return {
           kind: 'iframe',
-          source,
+          source: safeSource,
           previewUrl: `https://drive.google.com/file/d/${fileId}/preview`,
           fallbackUrl,
         }
@@ -141,7 +119,7 @@ function resolvePreview(row) {
 
     return {
       kind: 'iframe',
-      source,
+      source: safeSource,
       previewUrl: fallbackUrl,
       fallbackUrl,
     }

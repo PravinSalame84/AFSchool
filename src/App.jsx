@@ -54,25 +54,25 @@ export default function App() {
   useEffect(() => {
     if (showSplash) return
 
+    const shouldPreloadRoutes = () => {
+      const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection
+      if (!connection) return true
+      if (connection.saveData) return false
+      return !['slow-2g', '2g'].includes(connection.effectiveType)
+    }
+
     const preloadRoutes = () => {
       ;[
         loadAbout,
         loadWhyUs,
-        loadRatingsFeedback,
-        loadDownloads,
         loadAdmissions,
-        loadLocations,
-        loadBlog,
-        loadBrochure,
-        loadAlumni,
-        loadCareers,
         loadContact,
-        loadShowcasePage,
-        loadShowcaseCategoryPage,
       ].forEach((loader) => {
         loader()
       })
     }
+
+    if (!shouldPreloadRoutes()) return
 
     if ('requestIdleCallback' in window) {
       const id = window.requestIdleCallback(preloadRoutes, { timeout: 1200 })

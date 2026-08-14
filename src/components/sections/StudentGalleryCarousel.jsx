@@ -2,6 +2,7 @@ import { Box, Chip, Paper, Typography } from '@mui/material'
 import Container from '../ui/Container'
 import SectionHeading from '../ui/SectionHeading'
 import RevealOnScroll from '../ui/RevealOnScroll'
+import OptimizedImage from '../ui/OptimizedImage'
 import campusLifeContent from '../../data/campusLifeContent'
 import { BRAND_ALPHA, BRAND_COLORS, BRAND_NEUTRALS } from '../../constants/brand'
 // import SyncRoundedIcon from '@mui/icons-material/SyncRounded'
@@ -42,10 +43,10 @@ function RoundRobinTrack({ items, speed = 24 }) {
               flexShrink: 0,
             }}
           >
-            <Box
-              component="img"
+            <OptimizedImage
               src={item.image}
               alt={item.name}
+              sizes="(min-width: 1200px) 270px, (min-width: 600px) 250px, 220px"
               sx={{
                 width: '100%',
                 height: '100%',

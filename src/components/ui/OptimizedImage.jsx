@@ -6,11 +6,10 @@ export default function OptimizedImage({
   loading = 'lazy',
   decoding = 'async',
   fetchPriority,
+  sizes,
   sx,
   ...rest
 }) {
-  const priorityProps = fetchPriority ? { fetchpriority: fetchPriority } : {}
-
   return (
     <Box
       component="img"
@@ -18,7 +17,8 @@ export default function OptimizedImage({
       alt={alt}
       loading={loading}
       decoding={decoding}
-      {...priorityProps}
+      fetchPriority={fetchPriority}
+      sizes={sizes}
       sx={{
         display: 'block',
         maxWidth: '100%',

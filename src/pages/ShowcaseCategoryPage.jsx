@@ -5,6 +5,7 @@ import PageHero from '../components/ui/PageHero'
 import Section from '../components/ui/Section'
 import Button from '../components/ui/Button'
 import RevealOnScroll from '../components/ui/RevealOnScroll'
+import OptimizedImage from '../components/ui/OptimizedImage'
 import { showcaseCategoryPages, showcaseNavigationLinks } from '../data/showcasePages'
 
 export default function ShowcaseCategoryPage({ categoryKey }) {
@@ -72,10 +73,10 @@ export default function ShowcaseCategoryPage({ categoryKey }) {
                   boxShadow: '0 22px 44px -34px rgba(17,26,36,0.22)',
                 }}
               >
-                <Box
-                  component="img"
+                <OptimizedImage
                   src={item.image}
                   alt={item.title}
+                  sizes="(min-width: 900px) 50vw, 100vw"
                   sx={{ display: 'block', width: '100%', height: { xs: 220, sm: 250 }, objectFit: 'cover' }}
                 />
                 <Box sx={{ p: 2.5 }}>

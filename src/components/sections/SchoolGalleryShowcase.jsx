@@ -2,6 +2,7 @@ import { Box, Paper, Typography } from '@mui/material'
 import Container from '../ui/Container'
 import SectionHeading from '../ui/SectionHeading'
 import RevealOnScroll from '../ui/RevealOnScroll'
+import OptimizedImage from '../ui/OptimizedImage'
 import campusLifeContent from '../../data/campusLifeContent'
 import { BRAND_ALPHA } from '../../constants/brand'
 
@@ -40,10 +41,10 @@ function GalleryTrack({ items, speed = 42 }) {
               flexShrink: 0,
             }}
           >
-            <Box
-              component="img"
+            <OptimizedImage
               src={item.image}
               alt={item.title}
+              sizes="(min-width: 1200px) 360px, (min-width: 600px) 320px, 280px"
               sx={{
                 width: '100%',
                 height: { xs: 220, sm: 240, lg: 250 },
