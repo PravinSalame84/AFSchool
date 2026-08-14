@@ -2,7 +2,13 @@ import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded'
 import { Alert, Box, Stack, Typography } from '@mui/material'
 import Modal from '../ui/Modal'
 import Button from '../ui/Button'
-import { extractDriveId, isDriveFolderUrl, sanitizePublicUrl } from '../../utils/googleLinks'
+import {
+  extractDriveId,
+  isDriveFolderUrl,
+  isGoogleDocsUrl,
+  isGoogleDriveUrl,
+  sanitizePublicUrl,
+} from '../../utils/googleLinks'
 
 function resolvePreview(row) {
   const source =
@@ -27,7 +33,7 @@ function resolvePreview(row) {
     const pathname = url.pathname.toLowerCase()
     const fallbackUrl = url.toString()
 
-    if (url.hostname.includes('docs.google.com')) {
+    if (isGoogleDocsUrl(safeSource)) {
       if (pathname.includes('/spreadsheets/d/')) {
         const gid = url.searchParams.get('gid') || url.hash.replace('#gid=', '')
         const base = pathname.includes('/edit') ? url.pathname.split('/edit')[0] : url.pathname.split('/view')[0]
@@ -61,7 +67,7 @@ function resolvePreview(row) {
       }
     }
 
-    if (url.hostname.includes('drive.google.com')) {
+    if (isGoogleDriveUrl(safeSource)) {
       const fileId = extractDriveId(safeSource)
       const extension = pathname.split('.').pop()
       const imageExtensions = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'avif']
@@ -246,6 +252,8 @@ export default function PublicResourceDialog({ open, onClose, row }) {
               title={title}
               loading="lazy"
               allow="autoplay; fullscreen"
+              sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox"
+              referrerPolicy="no-referrer"
               sx={{
                 width: '100%',
                 height: { xs: 360, md: 560 },

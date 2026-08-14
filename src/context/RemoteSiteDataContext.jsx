@@ -1,12 +1,12 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { fetchPublicSheetByGid } from '../utils/googleSheets'
 import { sheetSections } from '../data/downloadCenterConfig'
 import secureContent from '../data/secureContent'
 import siteConfig from '../data/siteConfig'
-import { extractDriveId, sanitizePublicUrl, toPreviewUrl } from '../utils/googleLinks'
+import { extractDriveId, isDriveFolderUrl, sanitizePublicUrl, toPreviewUrl } from '../utils/googleLinks'
 
 const RemoteSiteDataContext = createContext(null)
-const REMOTE_REFRESH_INTERVAL_MS = 60 * 1000
+const REMOTE_REFRESH_INTERVAL_MS = 5 * 60 * 1000
 
 function isTrue(value) {
   return value === true || String(value).toLowerCase() === 'true'
@@ -26,6 +26,7 @@ function normalizeTextList(value) {
 }
 
 function toDriveImageUrl(value) {
+  if (isDriveFolderUrl(value)) return ''
   const id = extractDriveId(value)
   return id ? `https://drive.google.com/thumbnail?id=${id}&sz=w1600` : ''
 }
@@ -163,11 +164,15 @@ export function RemoteSiteDataProvider({ children }) {
   const [datasets, setDatasets] = useState({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const hasLoadedRef = useRef(false)
+  const lastRequestAtRef = useRef(0)
 
   useEffect(() => {
     let ignore = false
+    let loadingRequest = false
+    const controller = new AbortController()
 
-    async function loadRemoteSiteData() {
+    async function loadRemoteSiteData({ force = false } = {}) {
       if (siteConfig.remoteContent.provider === 'local-secure') {
         if (!ignore) {
           setDatasets(secureContent)
@@ -177,25 +182,44 @@ export function RemoteSiteDataProvider({ children }) {
         return
       }
 
+      const now = Date.now()
+      // Focus events often fire in quick succession. Avoid replacing useful
+      // rendered content with duplicate network work.
+      if (loadingRequest || (!force && now - lastRequestAtRef.current < 30_000)) return
+      loadingRequest = true
+      lastRequestAtRef.current = now
+
       try {
-        setLoading(true)
+        if (!hasLoadedRef.current) setLoading(true)
         setError('')
 
-        const results = await Promise.all(
+        const results = await Promise.allSettled(
           sheetSections.map(async (section) => {
-            const data = await fetchPublicSheetByGid(section.gid)
+            const data = await fetchPublicSheetByGid(section.gid, { signal: controller.signal })
             return [section.key, data]
           }),
         )
 
         if (!ignore) {
-          setDatasets(Object.fromEntries(results))
+          const successfulResults = results
+            .filter((result) => result.status === 'fulfilled')
+            .map((result) => result.value)
+          const failures = results.filter((result) => result.status === 'rejected')
+
+          if (!successfulResults.length) {
+            throw failures[0]?.reason || new Error('Unable to load the latest school updates right now.')
+          }
+
+          setDatasets(Object.fromEntries(successfulResults))
+          setError(failures.length ? 'Some school updates are temporarily unavailable. Please try again shortly.' : '')
+          hasLoadedRef.current = true
         }
       } catch (loadError) {
-        if (!ignore) {
+        if (!ignore && loadError.name !== 'AbortError') {
           setError(loadError.message || 'Unable to load the latest school updates right now.')
         }
       } finally {
+        loadingRequest = false
         if (!ignore) {
           setLoading(false)
         }
@@ -211,7 +235,7 @@ export function RemoteSiteDataProvider({ children }) {
     }
 
     const intervalId = window.setInterval(() => {
-      loadRemoteSiteData()
+      loadRemoteSiteData({ force: true })
     }, REMOTE_REFRESH_INTERVAL_MS)
 
     const handleVisibilityChange = () => {
@@ -225,6 +249,7 @@ export function RemoteSiteDataProvider({ children }) {
 
     return () => {
       ignore = true
+      controller.abort()
       window.clearInterval(intervalId)
       window.removeEventListener('focus', loadRemoteSiteData)
       document.removeEventListener('visibilitychange', handleVisibilityChange)

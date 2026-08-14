@@ -2,6 +2,34 @@ function isNonEmpty(value) {
   return value != null && String(value).trim() !== ''
 }
 
+function isGoogleHost(url, host) {
+  return url.hostname === host || url.hostname.endsWith(`.${host}`)
+}
+
+function isDriveHost(url) {
+  return isGoogleHost(url, 'drive.google.com')
+}
+
+function isDocsHost(url) {
+  return isGoogleHost(url, 'docs.google.com')
+}
+
+export function isGoogleDriveUrl(value) {
+  try {
+    return isDriveHost(new URL(String(value).trim()))
+  } catch {
+    return false
+  }
+}
+
+export function isGoogleDocsUrl(value) {
+  try {
+    return isDocsHost(new URL(String(value).trim()))
+  } catch {
+    return false
+  }
+}
+
 export function extractDriveId(value) {
   if (!isNonEmpty(value)) return ''
 
@@ -29,7 +57,7 @@ export function isDriveFolderUrl(value) {
 
   try {
     const url = new URL(String(value).trim())
-    return url.hostname.includes('drive.google.com') && url.pathname.includes('/folders/')
+    return isDriveHost(url) && url.pathname.includes('/folders/')
   } catch {
     return false
   }
@@ -40,7 +68,8 @@ export function sanitizePublicUrl(value, { allowRelative = true, allowDriveFolde
 
   const input = String(value).trim()
 
-  if (allowRelative && input.startsWith('/')) return input
+  // A protocol-relative URL (//example.com) is external, not an app route.
+  if (allowRelative && input.startsWith('/') && !input.startsWith('//')) return input
 
   try {
     const url = new URL(input)
@@ -59,7 +88,7 @@ export function toPreviewUrl(value, { allowDriveFolders = false } = {}) {
   try {
     const url = new URL(safeUrl)
 
-    if (url.hostname.includes('docs.google.com')) {
+    if (isDocsHost(url)) {
       if (url.pathname.includes('/spreadsheets/d/')) {
         const gid = url.searchParams.get('gid') || url.hash.replace('#gid=', '')
         const base = url.pathname.split('/edit')[0].split('/view')[0]
@@ -71,7 +100,7 @@ export function toPreviewUrl(value, { allowDriveFolders = false } = {}) {
       }
     }
 
-    if (url.hostname.includes('drive.google.com')) {
+    if (isDriveHost(url)) {
       if (!allowDriveFolders && url.pathname.includes('/folders/')) return ''
 
       const fileId = extractDriveId(safeUrl)
@@ -92,7 +121,7 @@ export function toDriveDownloadUrl(value) {
 
   try {
     const url = new URL(safeUrl)
-    if (!url.hostname.includes('drive.google.com')) return safeUrl
+    if (!isDriveHost(url)) return safeUrl
 
     const fileId = extractDriveId(safeUrl)
     if (!fileId) return ''

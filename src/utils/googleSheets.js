@@ -47,11 +47,13 @@ function parseGoogleVisualizationResponse(text) {
   return { columns, rows }
 }
 
-export async function fetchPublicSheetByGid(gid) {
+export async function fetchPublicSheetByGid(gid, { signal } = {}) {
   const response = await fetch(
-    `https://docs.google.com/spreadsheets/d/${PUBLIC_SHEET_ID}/gviz/tq?gid=${gid}&tqx=out:json&cacheBust=${Date.now()}`,
+    `https://docs.google.com/spreadsheets/d/${PUBLIC_SHEET_ID}/gviz/tq?gid=${encodeURIComponent(gid)}&tqx=out:json`,
     {
-      cache: 'no-store',
+      // Revalidate rather than defeating the browser cache on every request.
+      cache: 'no-cache',
+      signal,
     },
   )
 

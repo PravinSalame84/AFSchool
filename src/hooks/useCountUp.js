@@ -25,7 +25,6 @@ export default function useCountUp(target = 0, start = false, duration = 1400) {
 
     frame.current = requestAnimationFrame(tick)
     return () => frame.current && cancelAnimationFrame(frame.current)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [start, target, duration])
 
   return value
